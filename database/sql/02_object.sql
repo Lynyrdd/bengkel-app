@@ -131,7 +131,7 @@ BEGIN
     DECLARE v_menit BIGINT;
     DECLARE v_min_k INT;
     DECLARE v_max_k INT;
-    DECLARE v_max_m INT DEFAULT 1;
+    DECLARE v_mek INT DEFAULT 1;
     DECLARE v_kend INT;
     DECLARE v_model INT;
     DECLARE v_km_lama INT;
@@ -158,7 +158,6 @@ BEGIN
     END IF;
     SET v_menit = TIMESTAMPDIFF(MINUTE, p_mulai, p_akhir);
     SELECT MIN(id_kendaraan), MAX(id_kendaraan) INTO v_min_k, v_max_k FROM kendaraan;
-    SELECT COALESCE(MAX(id_mekanik), 1) INTO v_max_m FROM mekanik WHERE status_aktif = 1;
     IF v_min_k IS NULL THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Tabel kendaraan kosong: jalankan sp_generate_kendaraan_uji dulu';
@@ -184,10 +183,11 @@ BEGIN
             SELECT harga_jasa INTO v_harga2 FROM jasa_servis WHERE id_jasa = v_jasa2;
             SET v_total = v_total + v_harga2;
         END IF;
+        SELECT id_mekanik INTO v_mek FROM mekanik WHERE status_aktif = 1 ORDER BY RAND() LIMIT 1;
         INSERT INTO work_order
                (id_kendaraan, id_mekanik, nomor_antrean, tanggal_masuk,
                 tanggal_selesai, km_masuk, status_wo, total_biaya)
-        VALUES (v_kend, 1 + FLOOR(RAND() * v_max_m), v_no, v_tgl,
+        VALUES (v_kend, v_mek, v_no, v_tgl,
                 DATE_ADD(v_tgl, INTERVAL 90 + FLOOR(RAND() * 240) MINUTE),
                 v_km, 'SELESAI', v_total);
         SET v_wo = LAST_INSERT_ID();
