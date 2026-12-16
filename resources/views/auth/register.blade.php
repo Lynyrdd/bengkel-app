@@ -1,135 +1,97 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" class="h-full">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daftar Pelanggan - MOTO-X GARAGE</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <title>Daftar Pelanggan | MotoX Service Center</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script>
-        const savedTheme = localStorage.getItem('motox-theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
+        (function () {
+            const saved = localStorage.getItem('motox-theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
     </script>
-    <style>
-        :root, [data-theme="dark"] {
-            --bg-body: #090d16; --glow: rgba(245, 158, 11, 0.14); --bg-card: #151e32;
-            --bg-input: #0d1322; --border: rgba(255,255,255,0.12); --text: #f8fafc;
-            --sub: #94a3b8; --link: #fbbf24; --shadow: 0 22px 45px rgba(0,0,0,0.5);
-        }
-        [data-theme="light"] {
-            --bg-body: #eef2f6; --glow: rgba(245, 158, 11, 0.15); --bg-card: #ffffff;
-            --bg-input: #f8fafc; --border: rgba(15,23,42,0.12); --text: #0f172a;
-            --sub: #475569; --link: #d97706; --shadow: 0 20px 40px rgba(15,23,42,0.08);
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-            background-color: var(--bg-body);
-            background-image: radial-gradient(circle at 80% 20%, var(--glow), transparent 45%);
-            font-family: 'Outfit', sans-serif; color: var(--text); padding: 24px;
-            transition: 0.25s ease;
-        }
-        .kartu {
-            width: 100%; max-width: 460px; background: var(--bg-card); border: 1px solid var(--border);
-            padding: 34px 32px; border-radius: 20px; box-shadow: var(--shadow);
-            border-top: 4px solid #f59e0b;
-        }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        h1 { font-family: 'Space Grotesk', sans-serif; margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
-        .theme-btn {
-            background: transparent; border: 1px solid var(--border); color: var(--text);
-            border-radius: 999px; padding: 6px 10px; cursor: pointer;
-        }
-        p.sub { margin: 0 0 20px; color: var(--sub); font-size: 0.9rem; }
-        label { display: block; margin: 12px 0 5px; font-size: 0.84rem; font-weight: 600; }
-        input, textarea {
-            width: 100%; padding: 10px 13px; background: var(--bg-input); border: 1px solid var(--border);
-            border-radius: 10px; color: var(--text); font-size: 0.95rem; font-family: inherit; transition: 0.2s;
-        }
-        input:focus, textarea:focus { outline: none; border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        button[type="submit"] {
-            width: 100%; margin-top: 22px; padding: 12px; border: 0; border-radius: 11px;
-            background: linear-gradient(135deg, #f59e0b, #ea580c); color: #090d16;
-            font-size: 0.98rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
-            transition: 0.2s;
-        }
-        button[type="submit"]:hover { transform: translateY(-2px); color: #ffffff; }
-        .galat {
-            margin-top: 12px; padding: 10px 12px; background: rgba(239, 68, 68, 0.14);
-            color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 10px; font-size: 0.85rem;
-        }
-        .links {
-            margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border);
-            display: flex; justify-content: space-between; font-size: 0.88rem;
-        }
-        .links a { color: var(--link); text-decoration: none; font-weight: 600; }
-        .links a:hover { text-decoration: underline; }
-    </style>
 </head>
-<body>
-    <div class="kartu">
-        <div class="top-bar">
-            <h1>Daftar Pelanggan</h1>
-            <button type="button" class="theme-btn" id="toggleTheme"><i class="bi bi-sun-fill" id="iconTheme"></i></button>
+<body class="min-h-[100dvh] bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-50 font-sans antialiased flex flex-col justify-between transition-colors duration-200">
+    <header class="w-full border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <a href="{{ route('home') }}" class="font-bold text-slate-900 dark:text-white tracking-tight">MotoX Service Center</a>
+            <button type="button" data-theme-toggle aria-label="Ubah tema" class="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium">
+                <span class="dark:hidden">Gelap</span>
+                <span class="hidden dark:inline">Terang</span>
+            </button>
         </div>
-        <p class="sub">Buat akun MOTO-X GARAGE untuk melihat riwayat servis motor Anda.</p>
+    </header>
 
-        <form method="POST" action="{{ route('register.proses') }}">
-            @csrf
+    <main class="flex-1 flex items-center justify-center px-4 py-10">
+        <div class="w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 sm:p-8 card-elevated">
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">Daftar Akun Pelanggan</h1>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-6">Pantau antrean, riwayat servis, dan jadwal perawatan motor Anda.</p>
 
-            <div class="grid-2">
-                <div>
-                    <label for="username">Username</label>
-                    <input type="text" id="username" name="username" value="{{ old('username') }}" placeholder="budi_santoso" required autofocus>
+            @if($errors->any())
+                <div role="alert" class="mb-5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 px-4 py-3 text-sm text-red-800 dark:text-red-200">
+                    <ul class="list-disc pl-5 space-y-0.5">
+                        @foreach($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
                 </div>
-                <div>
-                    <label for="no_hp">Nomor HP / WA</label>
-                    <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp') }}" placeholder="0812xxxxxxxx" required>
-                </div>
-            </div>
-
-            <label for="nama_pelanggan">Nama Lengkap</label>
-            <input type="text" id="nama_pelanggan" name="nama_pelanggan" value="{{ old('nama_pelanggan') }}" placeholder="Nama sesuai STNK" required>
-
-            <label for="alamat">Alamat (Opsional)</label>
-            <textarea id="alamat" name="alamat" rows="2" placeholder="Alamat lengkap">{{ old('alamat') }}</textarea>
-
-            <div class="grid-2">
-                <div>
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" placeholder="Minimal 6 karakter" required>
-                </div>
-                <div>
-                    <label for="password_confirmation">Konfirmasi Password</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" placeholder="Ulangi password" required>
-                </div>
-            </div>
-
-            @if ($errors->any())
-                <div class="galat">{{ $errors->first() }}</div>
             @endif
 
-            <button type="submit">Daftar & Masuk</button>
-        </form>
+            <form method="POST" action="{{ route('register.proses') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label for="nama_lengkap" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Nama Lengkap</label>
+                    <input id="nama_lengkap" name="nama_lengkap" type="text" value="{{ old('nama_lengkap') }}" required placeholder="Nama Lengkap Anda"
+                        class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                </div>
+                <div>
+                    <label for="email" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Email</label>
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" required placeholder="email@contoh.com"
+                        class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                </div>
+                <div>
+                    <label for="no_hp" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Nomor HP</label>
+                    <input id="no_hp" name="no_hp" type="text" value="{{ old('no_hp') }}" required placeholder="0812xxxxxxxx"
+                        class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                </div>
+                <div>
+                    <label for="alamat" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Alamat</label>
+                    <input id="alamat" name="alamat" type="text" value="{{ old('alamat') }}" placeholder="Alamat domisili"
+                        class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Kata Sandi</label>
+                        <input id="password" name="password" type="password" required placeholder="Minimal 6 karakter"
+                            class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <div>
+                        <label for="password_confirmation" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Konfirmasi Sandi</label>
+                        <input id="password_confirmation" name="password_confirmation" type="password" required placeholder="Ulangi kata sandi"
+                            class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                </div>
+                <button type="submit" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm transition-colors">
+                    Daftar Akun
+                </button>
+            </form>
 
-        <div class="links">
-            <a href="{{ route('home') }}">&larr; Beranda</a>
-            <a href="{{ route('login') }}">Sudah punya akun? Login</a>
+            <p class="mt-6 text-center text-sm text-slate-600 dark:text-slate-300">
+                Sudah punya akun? <a href="{{ route('login') }}" class="font-semibold text-blue-700 dark:text-blue-400 hover:underline">Masuk</a>
+            </p>
         </div>
-    </div>
+    </main>
 
-    <script>
-        const btn = document.getElementById('toggleTheme');
-        const icon = document.getElementById('iconTheme');
-        function setIcon(t) { icon.className = t === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill'; }
-        setIcon(savedTheme);
-        btn.addEventListener('click', () => {
-            const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            localStorage.setItem('motox-theme', next);
-            setIcon(next);
-        });
-    </script>
+    <footer class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        MotoX Service Center
+    </footer>
 </body>
 </html>

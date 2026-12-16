@@ -1,80 +1,62 @@
 @extends('layouts.app')
 
-@section('judul', 'Suku Cadang')
+@section('judul', 'Data Suku Cadang')
 
 @section('isi')
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <div>
-        <h3 class="fw-bold mb-1">Suku Cadang</h3>
-        <p class="text-secondary small mb-0">Kelola stok sparepart, harga jual, dan kompatibilitas model motor</p>
+    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 card-elevated mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <form method="GET" action="{{ route('suku-cadang.index') }}" class="flex items-center gap-2 w-full sm:w-auto">
+            <input type="text" name="q" value="{{ $q }}" placeholder="Cari kode atau nama part..." class="w-full sm:w-64 min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+            <button type="submit" class="min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-medium">Cari</button>
+        </form>
+        <a href="{{ route('suku-cadang.create') }}" class="min-h-[44px] px-4 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm flex items-center justify-center">
+            Tambah Suku Cadang
+        </a>
     </div>
-    <a href="{{ route('suku-cadang.create') }}" class="btn btn-amber rounded-pill px-4">
-        <i class="bi bi-plus-lg me-1"></i> Tambah Suku Cadang
-    </a>
-</div>
 
-<div class="card p-3 mb-4">
-    <form method="GET" class="row g-2 align-items-center">
-        <div class="col-sm-6 col-md-4">
-            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Cari kode atau nama part...">
-        </div>
-        <div class="col-auto d-flex gap-2">
-            <button class="btn btn-secondary px-3"><i class="bi bi-search me-1"></i> Cari</button>
-            @if ($q !== '')
-                <a href="{{ route('suku-cadang.index') }}" class="btn btn-outline-secondary">Reset</a>
-            @endif
-        </div>
-    </form>
-</div>
-
-<div class="card overflow-hidden">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th class="ps-4">ID</th>
-                    <th>Kode</th>
-                    <th>Nama Part</th>
-                    <th>Kategori</th>
-                    <th class="text-end">Harga Jual</th>
-                    <th class="text-end">Stok</th>
-                    <th class="text-center">Model Cocok</th>
-                    <th class="text-end pe-4">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($data as $p)
+    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 card-elevated overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900/50 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                        <td class="ps-4 font-mono small text-secondary">#{{ $p->id_suku_cadang }}</td>
-                        <td><span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25 font-mono">{{ $p->kode_part }}</span></td>
-                        <td class="fw-semibold">{{ $p->nama_part }}</td>
-                        <td class="small text-secondary">{{ $p->kategori->nama_kategori }}</td>
-                        <td class="text-end font-mono fw-semibold">Rp {{ number_format($p->harga_jual, 0, ',', '.') }}</td>
-                        <td class="text-end font-mono">
-                            <span class="badge {{ $p->stok <= 5 ? 'bg-danger' : 'bg-info text-dark' }}">
-                                {{ number_format($p->stok, 0, ',', '.') }}
-                            </span>
-                        </td>
-                        <td class="text-center font-mono small">{{ $p->model_kompatibel_count }}</td>
-                        <td class="text-end pe-4">
-                            <a href="{{ route('suku-cadang.edit', $p) }}" class="btn btn-sm btn-outline-warning">Ubah</a>
-                            <form method="POST" action="{{ route('suku-cadang.destroy', $p) }}" class="d-inline"
-                                  onsubmit="return confirm('Hapus suku cadang {{ e($p->nama_part) }}?')">
-                                @csrf
-                                @method('DELETE')
-                                <button class="btn btn-sm btn-outline-danger">Hapus</button>
-                            </form>
-                        </td>
+                        <th class="px-4 py-3 font-medium">Kode Part</th>
+                        <th class="px-4 py-3 font-medium">Nama Suku Cadang</th>
+                        <th class="px-4 py-3 font-medium">Kategori</th>
+                        <th class="px-4 py-3 font-medium text-right">Harga Jual</th>
+                        <th class="px-4 py-3 font-medium text-right">Stok</th>
+                        <th class="px-4 py-3 font-medium text-right">Model Cocok</th>
+                        <th class="px-4 py-3 font-medium text-right">Aksi</th>
                     </tr>
-                @empty
-                    <tr><td colspan="8" class="text-center text-secondary py-5">Tidak ada data suku cadang.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                    @forelse($data as $p)
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                            <td class="px-4 py-3 font-mono text-xs">{{ $p->kode_part }}</td>
+                            <td class="px-4 py-3 font-medium">{{ $p->nama_part }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->kategori->nama_kategori ?? '-' }}</td>
+                            <td class="px-4 py-3 text-right font-mono">Rp {{ number_format($p->harga_jual, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right font-mono">{{ number_format($p->stok, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right font-mono">{{ $p->model_kompatibel_count }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="inline-flex items-center gap-2">
+                                    <a href="{{ route('suku-cadang.edit', $p) }}" class="min-h-[36px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center">Ubah</a>
+                                    <form method="POST" action="{{ route('suku-cadang.destroy', $p) }}" data-confirm="Hapus suku cadang ini?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="min-h-[36px] px-3 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">Hapus</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada data suku cadang.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($data->hasPages())
+            <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700">{{ $data->links() }}</div>
+        @endif
     </div>
-</div>
-
-<div class="mt-3">
-    {{ $data->links() }}
-</div>
 @endsection

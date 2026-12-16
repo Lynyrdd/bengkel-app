@@ -1,63 +1,63 @@
 @extends('layouts.app')
 
-@section('judul', 'Riwayat Aktivitas Work Order')
+@section('judul', 'Log Aktivitas Work Order')
 
 @section('isi')
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <div>
-        <h3 class="fw-bold mb-1">Log Aktivitas Work Order</h3>
-        <p class="text-secondary small mb-0">Catatan audit perubahan status otomatis dari trigger <code>trg_after_update_wo</code> pada tabel berpartisi <code>log_aktivitas_wo</code></p>
+    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 card-elevated mb-6">
+        <form method="GET" action="{{ route('log.aktivitas') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+                <label for="dari" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Dari Tanggal</label>
+                <input id="dari" type="date" name="dari" value="{{ $dari }}" class="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+            </div>
+            <div>
+                <label for="sampai" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Sampai Tanggal</label>
+                <input id="sampai" type="date" name="sampai" value="{{ $sampai }}" class="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+            </div>
+            <div>
+                <label for="id_wo" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ID Work Order</label>
+                <input id="id_wo" type="number" name="id_wo" value="{{ $idWo }}" placeholder="Opsional" class="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono">
+            </div>
+            <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm">Filter Log</button>
+        </form>
     </div>
-</div>
 
-<div class="card p-3 mb-4">
-    <form method="GET" class="row g-2 align-items-center">
-        <div class="col-sm-4">
-            <select name="status" class="form-select">
-                <option value="">-- Semua Status Baru --</option>
-                @foreach (['ANTRIAN', 'DIKERJAKAN', 'SELESAI', 'BATAL'] as $st)
-                    <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-auto d-flex gap-2">
-            <button class="btn btn-amber px-4">Filter</button>
-            @if($status !== '')
-                <a href="{{ route('log.aktivitas') }}" class="btn btn-outline-secondary">Reset</a>
-            @endif
-        </div>
-    </form>
-</div>
-
-<div class="card overflow-hidden">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th class="ps-4">ID Log</th>
-                    <th>Waktu</th>
-                    <th>ID WO</th>
-                    <th>Status Lama</th>
-                    <th>Status Baru</th>
-                    <th class="pe-4">Keterangan</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($data as $log)
+    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 card-elevated overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900/50 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                        <td class="ps-4 font-mono small text-secondary">#{{ $log->id_log }}</td>
-                        <td class="font-mono small">{{ $log->waktu_log }}</td>
-                        <td class="font-mono fw-bold text-info">WO-{{ $log->id_wo }}</td>
-                        <td><span class="badge bg-secondary">{{ $log->status_lama ?? '-' }}</span></td>
-                        <td><span class="badge bg-warning text-dark">{{ $log->status_baru }}</span></td>
-                        <td class="pe-4 small">{{ $log->keterangan }}</td>
+                        <th class="px-4 py-3 font-medium">Waktu Log</th>
+                        <th class="px-4 py-3 font-medium">ID WO</th>
+                        <th class="px-4 py-3 font-medium">Status Lama</th>
+                        <th class="px-4 py-3 font-medium">Status Baru</th>
+                        <th class="px-4 py-3 font-medium">Keterangan</th>
                     </tr>
-                @empty
-                    <tr><td colspan="6" class="text-center text-secondary py-5">Belum ada log perubahan status Work Order.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                    @forelse($logs as $log)
+                        <tr>
+                            <td class="px-4 py-3 font-mono text-xs">{{ $log->waktu_log }}</td>
+                            <td class="px-4 py-3 font-mono font-semibold">
+                                @if($log->id_wo > 0)
+                                    <a href="{{ route('wo.show', $log->id_wo) }}" class="text-blue-700 dark:text-blue-400 hover:underline">#{{ $log->id_wo }}</a>
+                                @else
+                                    <span class="text-xs text-slate-400">Non-WO</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 font-mono text-xs">{{ $log->status_lama ?? '-' }}</td>
+                            <td class="px-4 py-3 font-mono text-xs font-semibold">{{ $log->status_baru }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $log->keterangan }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-4 py-8 text-center text-slate-500">Belum ada log aktivitas untuk filter tersebut.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($logs->hasPages())
+            <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700">{{ $logs->links() }}</div>
+        @endif
     </div>
-</div>
-<div class="mt-3">{{ $data->links() }}</div>
 @endsection

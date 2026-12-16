@@ -11,7 +11,7 @@ class PengingatServis extends Model
     protected $primaryKey = 'id_pengingat';
     public $timestamps = false;
 
-    // Tidak ada fillable: dibuat otomatis oleh trigger saat WO selesai.
+    protected $fillable = ['status_pengingat'];
 
     protected $casts = ['target_tanggal' => 'date'];
 

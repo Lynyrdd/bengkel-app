@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KategoriSukuCadang;
 use App\Models\ModelKendaraan;
 use App\Models\SukuCadang;
+use App\Support\CatatLog;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ class SukuCadangController extends Controller
                 });
             })
             ->orderBy('id_suku_cadang')
-            ->paginate(10)
+            ->paginate(15)
             ->withQueryString();
 
         return view('suku-cadang.index', compact('data', 'q'));
@@ -44,6 +45,7 @@ class SukuCadangController extends Controller
         DB::transaction(function () use ($data, $request) {
             $part = SukuCadang::create($data);
             $part->modelKompatibel()->sync($request->input('model_ids', []));
+            CatatLog::aksi(0, null, 'MASTER_PART', "Tambah suku cadang {$part->kode_part} - {$part->nama_part}");
         });
 
         return redirect()->route('suku-cadang.index')->with('sukses', 'Suku cadang berhasil ditambahkan.');
@@ -62,6 +64,7 @@ class SukuCadangController extends Controller
         DB::transaction(function () use ($data, $request, $sukuCadang) {
             $sukuCadang->update($data);
             $sukuCadang->modelKompatibel()->sync($request->input('model_ids', []));
+            CatatLog::aksi(0, null, 'MASTER_PART', "Ubah suku cadang {$sukuCadang->kode_part} - {$sukuCadang->nama_part}");
         });
 
         return redirect()->route('suku-cadang.index')->with('sukses', 'Data suku cadang berhasil diubah.');
@@ -70,7 +73,9 @@ class SukuCadangController extends Controller
     public function destroy(SukuCadang $sukuCadang)
     {
         try {
+            $kode = $sukuCadang->kode_part;
             $sukuCadang->delete();
+            CatatLog::aksi(0, null, 'MASTER_PART', "Hapus suku cadang {$kode}");
         } catch (QueryException $e) {
             return back()->with('galat', 'Suku cadang tidak dapat dihapus karena sudah dipakai pada work order.');
         }

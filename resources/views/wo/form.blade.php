@@ -1,76 +1,44 @@
 @extends('layouts.app')
 
-@section('judul', 'Daftar Work Order Baru')
+@section('judul', 'Buat Work Order Baru')
 
 @section('isi')
-<div class="row justify-content-center">
-    <div class="col-lg-6">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-                <h3 class="fw-bold mb-1">Daftar Work Order Baru</h3>
-                <p class="text-secondary small mb-0">Masukkan motor ke antrean servis bengkel</p>
-            </div>
-            <a href="{{ route('wo.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                &larr; Kembali
-            </a>
-        </div>
+    <div class="max-w-2xl">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 card-elevated">
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-white mb-1">Pendaftaran Antrean Servis</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-6">
+                Pastikan kilometer masuk tidak lebih kecil dari catatan kilometer terakhir kendaraan.
+            </p>
 
-        <div class="card p-4">
-            <form method="POST" action="{{ route('wo.store') }}">
+            <form method="POST" action="{{ route('wo.store') }}" class="space-y-5">
                 @csrf
-
-                @if(isset($kendaraan) && $kendaraan->isNotEmpty())
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small">Pilih Motor Terdaftar (Bantu Isi Otomatis)</label>
-                        <select id="pilihMotor" class="form-select">
-                            <option value="">-- Pilih Plat Nomor / Pemilik --</option>
-                            @foreach($kendaraan as $k)
-                                <option value="{{ $k->id_kendaraan }}" data-km="{{ $k->km_terakhir }}">
-                                    {{ $k->no_polisi }} — {{ $k->modelKendaraan->merek->nama_merek }} {{ $k->modelKendaraan->nama_model }} ({{ $k->pelanggan->nama_pelanggan }} | KM Terakhir: {{ number_format($k->km_terakhir) }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
-
-                <div class="mb-3">
-                    <label for="id_kendaraan" class="form-label fw-semibold small">ID Kendaraan</label>
-                    <input type="number" id="id_kendaraan" name="id_kendaraan" value="{{ old('id_kendaraan') }}" class="form-control font-mono" placeholder="Masukkan ID kendaraan" required>
+                <div>
+                    <label for="id_kendaraan" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Kendaraan</label>
+                    <select id="id_kendaraan" name="id_kendaraan" data-remote-url="{{ route('api.cari-kendaraan') }}" required class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <option value="">Pilih nomor polisi kendaraan...</option>
+                        @foreach($kendaraan as $k)
+                            <option value="{{ $k->id_kendaraan }}" {{ (string) old('id_kendaraan') === (string) $k->id_kendaraan ? 'selected' : '' }}>
+                                {{ $k->no_polisi }} - {{ $k->modelKendaraan->merek->nama_merek ?? '' }} {{ $k->modelKendaraan->nama_model ?? '' }} ({{ $k->pelanggan->nama_pelanggan ?? '-' }}, KM terakhir: {{ number_format($k->km_terakhir, 0, ',', '.') }})
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
-                <div class="mb-4">
-                    <label for="km_masuk" class="form-label fw-semibold small">Odometer / KM Masuk Saat Ini</label>
-                    <input type="number" id="km_masuk" name="km_masuk" value="{{ old('km_masuk') }}" class="form-control font-mono" placeholder="Contoh: 12500" min="0" required>
-                    <div class="form-text" id="infoKm">Trigger database otomatis menolak jika KM masuk lebih kecil dari KM terakhir.</div>
+                <div>
+                    <label for="km_masuk" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Kilometer Masuk</label>
+                    <input id="km_masuk" name="km_masuk" type="number" min="0" value="{{ old('km_masuk') }}" required placeholder="Contoh: 12500"
+                        class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-amber px-4">
-                        <i class="bi bi-check-lg me-1"></i> Daftarkan ke Antrean
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="submit" class="min-h-[44px] px-5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm transition-colors">
+                        Simpan ke Antrean
                     </button>
-                    <a href="{{ route('wo.index') }}" class="btn btn-outline-secondary px-3">Batal</a>
+                    <a href="{{ route('wo.index') }}" class="min-h-[44px] px-5 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-medium flex items-center">
+                        Batal
+                    </a>
                 </div>
             </form>
         </div>
     </div>
-</div>
-
-<script>
-    const pilihMotor = document.getElementById('pilihMotor');
-    const inputId = document.getElementById('id_kendaraan');
-    const inputKm = document.getElementById('km_masuk');
-    const infoKm = document.getElementById('infoKm');
-
-    if (pilihMotor) {
-        pilihMotor.addEventListener('change', function () {
-            const opt = this.options[this.selectedIndex];
-            if (opt.value) {
-                inputId.value = opt.value;
-                const kmTerakhir = opt.getAttribute('data-km');
-                inputKm.min = kmTerakhir;
-                infoKm.innerHTML = `KM terakhir tercatat: <strong class="text-warning">${Number(kmTerakhir).toLocaleString('id-ID')} km</strong>. Masukkan angka &ge; KM terakhir.`;
-            }
-        });
-    }
-</script>
 @endsection

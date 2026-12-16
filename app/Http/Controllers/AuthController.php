@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Pelanggan;
+use App\Support\CatatLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ class AuthController extends Controller
         }
 
         return back()
-            ->withErrors(['username' => 'Username atau password salah.'])
+            ->withErrors(['username' => 'Email/nama atau kata sandi salah.'])
             ->onlyInput('username');
     }
 
@@ -48,33 +49,39 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'username'       => ['required', 'string', 'alpha_dash', 'max:50', 'unique:users,name'],
-            'nama_pelanggan' => ['required', 'string', 'max:100'],
-            'no_hp'          => ['required', 'string', 'max:20'],
-            'alamat'         => ['nullable', 'string'],
-            'password'       => ['required', 'min:6', 'confirmed'],
+            'nama_lengkap' => ['required', 'string', 'max:100'],
+            'email'        => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'no_hp'        => ['required', 'string', 'max:20'],
+            'alamat'       => ['nullable', 'string'],
+            'password'     => ['required', 'min:6', 'confirmed'],
         ]);
 
-        $user = DB::transaction(function () use ($data) {
+        $pelangganTerkait = Pelanggan::where('no_hp', $data['no_hp'])->first();
+
+        if ($pelangganTerkait && $pelangganTerkait->user_id !== null) {
+            return back()
+                ->withErrors(['no_hp' => 'Nomor HP ini sudah terhubung dengan akun pelanggan lain.'])
+                ->withInput($request->except('password', 'password_confirmation'));
+        }
+
+        $user = DB::transaction(function () use ($data, $pelangganTerkait) {
             $newUser = User::create([
-                'name'     => $data['username'],
-                'email'    => $data['username'] . '@pelanggan.local',
+                'name'     => $data['nama_lengkap'],
+                'email'    => $data['email'],
                 'password' => $data['password'],
                 'role'     => 'pelanggan',
             ]);
 
-            $pelanggan = Pelanggan::where('no_hp', $data['no_hp'])->first();
-
-            if ($pelanggan) {
-                $pelanggan->update([
+            if ($pelangganTerkait) {
+                $pelangganTerkait->update([
                     'user_id'        => $newUser->id,
-                    'nama_pelanggan' => $data['nama_pelanggan'],
-                    'alamat'         => $data['alamat'] ?? $pelanggan->alamat,
+                    'nama_pelanggan' => $data['nama_lengkap'],
+                    'alamat'         => $data['alamat'] ?? $pelangganTerkait->alamat,
                 ]);
             } else {
                 Pelanggan::create([
                     'user_id'        => $newUser->id,
-                    'nama_pelanggan' => $data['nama_pelanggan'],
+                    'nama_pelanggan' => $data['nama_lengkap'],
                     'no_hp'          => $data['no_hp'],
                     'alamat'         => $data['alamat'],
                 ]);
@@ -85,6 +92,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        CatatLog::aksi(0, null, 'REGISTER_PELANGGAN', "Pendaftaran akun pelanggan {$user->email}");
 
         return $this->redirectBerdasarkanRole($user);
     }

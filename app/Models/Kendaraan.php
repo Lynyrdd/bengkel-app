@@ -12,7 +12,7 @@ class Kendaraan extends Model
     protected $primaryKey = 'id_kendaraan';
     public $timestamps = false;
 
-    protected $fillable = ['id_pelanggan', 'id_model', 'no_polisi', 'no_rangka'];
+    protected $fillable = ['id_pelanggan', 'id_model', 'no_polisi', 'no_rangka', 'km_terakhir'];
 
     public function pelanggan(): BelongsTo
     {

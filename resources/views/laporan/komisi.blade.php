@@ -1,74 +1,62 @@
 @extends('layouts.app')
 
-@section('judul', 'Laporan Komisi Mekanik')
+@section('judul', 'Laporan Komisi & Peringkat Mekanik')
 
 @section('isi')
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <div>
-        <h3 class="fw-bold mb-1">Laporan Komisi & Peringkat Mekanik</h3>
-        <p class="text-secondary small mb-0">Sumber: <code>v_laporan_komisi_mekanik</code> (Koneksi User Laporan)</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{{ route('laporan.top-part') }}" class="btn btn-outline-warning btn-sm rounded-pill px-3">Top Suku Cadang</a>
-        <a href="{{ route('laporan.pelanggan') }}" class="btn btn-outline-warning btn-sm rounded-pill px-3">Pelanggan (Masked)</a>
-    </div>
-</div>
+    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 card-elevated mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <form method="GET" action="{{ route('laporan.komisi') }}" class="flex flex-wrap items-center gap-3">
+            <select name="bulan" aria-label="Filter bulan" class="min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+                <option value="">Semua Bulan</option>
+                @for($b = 1; $b <= 12; $b++)
+                    <option value="{{ $b }}" {{ (string) $bulan === (string) $b ? 'selected' : '' }}>
+                        Bulan {{ $b }}
+                    </option>
+                @endfor
+            </select>
+            <select name="tahun" aria-label="Filter tahun" class="min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+                <option value="">Semua Tahun</option>
+                @foreach($daftarTahun as $th)
+                    <option value="{{ $th }}" {{ (string) $tahun === (string) $th ? 'selected' : '' }}>{{ $th }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm">Terapkan</button>
+        </form>
 
-<div class="card p-3 mb-4">
-    <div class="row g-3 align-items-center justify-content-between">
-        <div class="col-lg-8">
-            <form method="GET" class="row g-2 align-items-center">
-                <div class="col-sm-4">
-                    <select name="bulan" class="form-select">
-                        <option value="">-- Semua Bulan --</option>
-                        @for ($m = 1; $m <= 12; $m++)
-                            <option value="{{ $m }}" @selected((string)$bulan === (string)$m)>Bulan {{ $m }}</option>
-                        @endfor
-                    </select>
-                </div>
-                <div class="col-sm-4">
-                    <input type="number" name="tahun" value="{{ $tahun }}" class="form-control font-mono" placeholder="Tahun (cth: 2026)">
-                </div>
-                <div class="col-auto d-flex gap-2">
-                    <button class="btn btn-amber px-4">Filter</button>
-                    @if($bulan || $tahun)
-                        <a href="{{ route('laporan.komisi') }}" class="btn btn-outline-secondary">Reset</a>
-                    @endif
-                </div>
-            </form>
-        </div>
-        <div class="col-lg-4 text-lg-end border-top border-lg-top-0 pt-2 pt-lg-0">
-            <div class="small text-secondary">Total Komisi (Sesuai Filter)</div>
-            <div class="fs-4 fw-bold font-mono text-success">Rp {{ number_format($totalKomisi, 0, ',', '.') }}</div>
+        <div class="text-sm">
+            <span class="text-slate-500 dark:text-slate-400">Total Komisi Tersaring:</span>
+            <span class="font-mono font-bold text-slate-900 dark:text-white ml-1">Rp {{ number_format($totalKomisi, 0, ',', '.') }}</span>
         </div>
     </div>
-</div>
 
-<div class="card overflow-hidden">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th class="ps-4">Peringkat</th>
-                    <th>Nama Mekanik</th>
-                    <th>Periode</th>
-                    <th class="text-end pe-4">Total Komisi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($data as $row)
+    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 card-elevated overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900/50 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                        <td class="ps-4"><span class="badge bg-warning text-dark font-mono">#{{ $row->peringkat }}</span></td>
-                        <td class="fw-semibold">{{ $row->nama_mekanik }}</td>
-                        <td class="font-mono small">{{ str_pad($row->bulan, 2, '0', STR_PAD_LEFT) }}/{{ $row->tahun }}</td>
-                        <td class="text-end pe-4 font-mono fw-bold text-success">Rp {{ number_format($row->total_komisi, 0, ',', '.') }}</td>
+                        <th class="px-4 py-3 font-medium">Peringkat</th>
+                        <th class="px-4 py-3 font-medium">Periode</th>
+                        <th class="px-4 py-3 font-medium">Mekanik</th>
+                        <th class="px-4 py-3 font-medium text-right">Total Komisi</th>
                     </tr>
-                @empty
-                    <tr><td colspan="4" class="text-center text-secondary py-5">Belum ada data komisi selesai.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                    @forelse($komisi as $row)
+                        <tr>
+                            <td class="px-4 py-3 font-mono font-bold text-blue-700 dark:text-blue-400">#{{ $row->peringkat }}</td>
+                            <td class="px-4 py-3 font-mono text-xs">{{ str_pad((string) $row->bulan, 2, '0', STR_PAD_LEFT) }}/{{ $row->tahun }}</td>
+                            <td class="px-4 py-3 font-medium">{{ $row->nama_mekanik }}</td>
+                            <td class="px-4 py-3 text-right font-mono font-semibold">Rp {{ number_format($row->total_komisi, 0, ',', '.') }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-4 py-8 text-center text-slate-500">Belum ada data komisi untuk periode tersebut.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($komisi->hasPages())
+            <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700">{{ $komisi->links() }}</div>
+        @endif
     </div>
-</div>
-<div class="mt-3">{{ $data->links() }}</div>
 @endsection

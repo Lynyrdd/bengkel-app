@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kendaraan;
 use App\Models\ModelKendaraan;
+use App\Support\CatatLog;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,7 +24,7 @@ class KendaraanController extends Controller
                 });
             })
             ->orderByDesc('id_kendaraan')
-            ->paginate(10)
+            ->paginate(15)
             ->withQueryString();
 
         return view('kendaraan.index', compact('data', 'q'));
@@ -34,27 +35,36 @@ class KendaraanController extends Controller
         return view('kendaraan.form', [
             'kendaraan' => new Kendaraan(),
             'daftarModel' => $this->daftarModel(),
+            'daftarPelanggan' => \App\Models\Pelanggan::orderByDesc('id_pelanggan')->limit(25)->get(),
         ]);
     }
 
     public function store(Request $request)
     {
-        Kendaraan::create($this->validasi($request));
+        $kendaraan = Kendaraan::create($this->validasi($request));
+        CatatLog::aksi(0, null, 'MASTER_KENDARAAN', "Tambah kendaraan {$kendaraan->no_polisi}");
 
         return redirect()->route('kendaraan.index')->with('sukses', 'Kendaraan berhasil ditambahkan.');
     }
 
     public function edit(Kendaraan $kendaraan)
     {
+        $daftarPelanggan = \App\Models\Pelanggan::orderByDesc('id_pelanggan')->limit(25)->get();
+        if ($kendaraan->pelanggan && ! $daftarPelanggan->contains('id_pelanggan', $kendaraan->id_pelanggan)) {
+            $daftarPelanggan->prepend($kendaraan->pelanggan);
+        }
+
         return view('kendaraan.form', [
             'kendaraan' => $kendaraan->load('pelanggan'),
             'daftarModel' => $this->daftarModel(),
+            'daftarPelanggan' => $daftarPelanggan,
         ]);
     }
 
     public function update(Request $request, Kendaraan $kendaraan)
     {
         $kendaraan->update($this->validasi($request, $kendaraan));
+        CatatLog::aksi(0, null, 'MASTER_KENDARAAN', "Ubah kendaraan {$kendaraan->no_polisi}");
 
         return redirect()->route('kendaraan.index')->with('sukses', 'Data kendaraan berhasil diubah.');
     }
@@ -62,7 +72,9 @@ class KendaraanController extends Controller
     public function destroy(Kendaraan $kendaraan)
     {
         try {
+            $noPol = $kendaraan->no_polisi;
             $kendaraan->delete();
+            CatatLog::aksi(0, null, 'MASTER_KENDARAAN', "Hapus kendaraan {$noPol}");
         } catch (QueryException $e) {
             return back()->with('galat', 'Kendaraan tidak dapat dihapus karena sudah memiliki riwayat work order.');
         }
