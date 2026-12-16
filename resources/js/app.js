@@ -1,4 +1,4 @@
-import './bootstrap';
+// Entry point JS untuk area aplikasi terautentikasi
 
 function initCustomSelects() {
     const selects = document.querySelectorAll('select:not([data-native-select])');
