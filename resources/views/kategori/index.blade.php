@@ -38,11 +38,14 @@
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $kat->induk->nama_kategori ?? 'Kategori Akar' }}</td>
                             <td class="px-4 py-3 text-right font-mono">{{ $kat->suku_cadang_count }}</td>
                             <td class="px-4 py-3 text-right">
-                                <form method="POST" action="{{ route('kategori.destroy', $kat) }}" data-confirm="Hapus kategori ini?">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="min-h-[36px] px-3 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">Hapus</button>
-                                </form>
+                                <div class="inline-flex items-center gap-2">
+                                    <button type="button" onclick="bukaEditKategori({{ $kat->id_kategori }}, @js($kat->nama_kategori), @js($kat->id_induk))" class="min-h-[36px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-medium">Ubah</button>
+                                    <form method="POST" action="{{ route('kategori.destroy', $kat) }}" data-confirm="Hapus kategori ini?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="min-h-[36px] px-3 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -50,4 +53,49 @@
             </table>
         </div>
     </div>
+
+    <div id="edit-kat-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-[300] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div class="w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-xl">
+            <h3 class="text-base font-semibold mb-4">Ubah Kategori</h3>
+            <form id="edit-kat-form" method="POST" action="" class="space-y-4">
+                @csrf @method('PUT')
+                <div>
+                    <label class="block text-xs font-medium mb-1">Kategori Induk</label>
+                    <select id="edit-kat-induk" name="id_induk" class="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+                        <option value="">Tanpa induk (Kategori Akar)</option>
+                        @foreach($opsiInduk as $opt)
+                            <option value="{{ $opt->id_kategori }}">{{ $opt->nama_kategori }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Nama Kategori</label>
+                    <input id="edit-kat-nama" name="nama_kategori" type="text" required class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="tutupModalKat()" class="min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-600 text-sm">Batal</button>
+                    <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-blue-800 text-white text-sm font-semibold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function bukaEditKategori(id, nama, idInduk) {
+            document.getElementById('edit-kat-form').action = '/kategori/' + id;
+            document.getElementById('edit-kat-nama').value = nama;
+            const sel = document.getElementById('edit-kat-induk');
+            sel.value = idInduk ? String(idInduk) : '';
+            const lbl = sel.closest('.mx-select-wrapper')?.querySelector('.mx-select-trigger span');
+            if (lbl && sel.selectedIndex >= 0) lbl.textContent = sel.options[sel.selectedIndex].text;
+            const m = document.getElementById('edit-kat-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function tutupModalKat() {
+            const m = document.getElementById('edit-kat-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupModalKat(); });
+        document.getElementById('edit-kat-modal')?.addEventListener('click', (e) => { if (e.target.id === 'edit-kat-modal') tutupModalKat(); });
+    </script>
 @endsection

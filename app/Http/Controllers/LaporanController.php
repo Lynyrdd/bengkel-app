@@ -146,33 +146,12 @@ class LaporanController extends Controller
         return view('laporan.selang-servis', compact('selang', 'q'));
     }
 
-    public function pelangganMasked(Request $request)
-    {
-        $q = trim((string) $request->query('q', ''));
-
-        $query = DB::table('v_pelanggan_masked');
-
-        if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('nama_pelanggan', 'like', "%{$q}%")
-                    ->orWhere('alamat', 'like', "%{$q}%")
-                    ->orWhere('no_hp_disamarkan', 'like', "%{$q}%");
-            });
-        }
-
-        $pelanggan = $query
-            ->orderByDesc('id_pelanggan')
-            ->simplePaginate(15)
-            ->withQueryString();
-
-        return view('laporan.pelanggan', compact('pelanggan', 'q'));
-    }
-
     public function logAktivitas(Request $request)
     {
         $dari = $request->query('dari');
         $sampai = $request->query('sampai');
         $idWo = $request->query('id_wo');
+        $q = trim((string) $request->query('q', ''));
 
         $query = DB::table('log_aktivitas_wo')->orderByDesc('id_log');
 
@@ -188,8 +167,15 @@ class LaporanController extends Controller
             $query->where('id_wo', (int) $idWo);
         }
 
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('keterangan', 'like', "%{$q}%")
+                    ->orWhere('status_baru', 'like', "%{$q}%");
+            });
+        }
+
         $logs = $query->simplePaginate(15)->withQueryString();
 
-        return view('laporan.log', compact('logs', 'dari', 'sampai', 'idWo'));
+        return view('laporan.log', compact('logs', 'dari', 'sampai', 'idWo', 'q'));
     }
 }

@@ -8,8 +8,17 @@
             Kembali ke Antrean
         </a>
 
+        @php
+            $bolehUbahWo = in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true)
+                && (! auth()->user()->isMekanik() || ($wo->status_wo === 'DIKERJAKAN' && (int) $wo->id_mekanik === (int) auth()->user()->mekanik?->id_mekanik));
+        @endphp
+
         <div class="flex flex-wrap items-center gap-2.5">
-            @if(in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true))
+            <a href="{{ route('wo.nota', $wo->id_wo) }}" class="min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-medium inline-flex items-center">
+                Cetak Nota
+            </a>
+
+            @if($bolehUbahWo)
                 <form method="POST" action="{{ route('wo.batal', $wo->id_wo) }}" data-confirm="Batalkan Work Order ini? Stok suku cadang yang sudah terpasang akan dikembalikan.">
                     @csrf
                     <button type="submit" class="min-h-[44px] px-4 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 font-semibold text-sm transition-colors">
@@ -18,7 +27,7 @@
                 </form>
             @endif
 
-            @if($wo->status_wo === 'DIKERJAKAN')
+            @if($bolehUbahWo && $wo->status_wo === 'DIKERJAKAN')
                 <form method="POST" action="{{ route('wo.selesai', $wo->id_wo) }}">
                     @csrf
                     <button type="submit" class="min-h-[44px] px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition-colors">
@@ -70,7 +79,7 @@
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white">Rincian Jasa Servis</h2>
             </div>
 
-            @if(in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true))
+            @if($bolehUbahWo)
                 <form method="POST" action="{{ route('wo.jasa', $wo->id_wo) }}" class="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     @csrf
                     <select name="id_jasa" required aria-label="Pilih jasa servis" class="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
@@ -92,7 +101,7 @@
                             <th class="px-4 py-3 font-medium">Kode</th>
                             <th class="px-4 py-3 font-medium">Jasa Servis</th>
                             <th class="px-4 py-3 font-medium text-right">Harga Saat Itu</th>
-                            @if(in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true))
+                            @if($bolehUbahWo)
                                 <th class="px-4 py-3 font-medium text-right">Aksi</th>
                             @endif
                         </tr>
@@ -103,7 +112,7 @@
                                 <td class="px-4 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">{{ $dj->kode_jasa }}</td>
                                 <td class="px-4 py-3 text-slate-900 dark:text-white">{{ $dj->nama_jasa }}</td>
                                 <td class="px-4 py-3 text-right font-mono">Rp {{ number_format($dj->harga_jasa_saat_itu, 0, ',', '.') }}</td>
-                                @if(in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true))
+                                @if($bolehUbahWo)
                                     <td class="px-4 py-3 text-right">
                                         <form method="POST" action="{{ route('wo.jasa.hapus', [$wo->id_wo, $dj->id_detail_jasa]) }}" data-confirm="Hapus jasa ini dari Work Order?">
                                             @csrf
@@ -117,7 +126,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true) ? 4 : 3 }}" class="px-4 py-6 text-center text-slate-500 dark:text-slate-400">Belum ada jasa servis yang ditambahkan.</td>
+                                <td colspan="{{ $bolehUbahWo ? 4 : 3 }}" class="px-4 py-6 text-center text-slate-500 dark:text-slate-400">Belum ada jasa servis yang ditambahkan.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -131,7 +140,7 @@
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white">Rincian Suku Cadang</h2>
             </div>
 
-            @if(in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true))
+            @if($bolehUbahWo)
                 <form method="POST" action="{{ route('wo.part', $wo->id_wo) }}" class="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     @csrf
                     <select name="id_suku_cadang" required aria-label="Pilih suku cadang" class="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
@@ -155,7 +164,7 @@
                             <th class="px-4 py-3 font-medium text-right">Qty</th>
                             <th class="px-4 py-3 font-medium text-right">Harga Saat Itu</th>
                             <th class="px-4 py-3 font-medium text-right">Subtotal</th>
-                            @if(in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true))
+                            @if($bolehUbahWo)
                                 <th class="px-4 py-3 font-medium text-right">Aksi</th>
                             @endif
                         </tr>
@@ -170,7 +179,7 @@
                                 <td class="px-4 py-3 text-right font-mono">{{ $dp->qty }}</td>
                                 <td class="px-4 py-3 text-right font-mono">Rp {{ number_format($dp->harga_jual_saat_itu, 0, ',', '.') }}</td>
                                 <td class="px-4 py-3 text-right font-mono font-semibold">Rp {{ number_format($dp->qty * $dp->harga_jual_saat_itu, 0, ',', '.') }}</td>
-                                @if(in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true))
+                                @if($bolehUbahWo)
                                     <td class="px-4 py-3 text-right">
                                         <form method="POST" action="{{ route('wo.part.hapus', [$wo->id_wo, $dp->id_detail_part]) }}" data-confirm="Hapus suku cadang ini dan kembalikan stok?">
                                             @csrf
@@ -184,7 +193,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true) ? 5 : 4 }}" class="px-4 py-6 text-center text-slate-500 dark:text-slate-400">Belum ada suku cadang yang dipasang.</td>
+                                <td colspan="{{ $bolehUbahWo ? 5 : 4 }}" class="px-4 py-6 text-center text-slate-500 dark:text-slate-400">Belum ada suku cadang yang dipasang.</td>
                             </tr>
                         @endforelse
                     </tbody>

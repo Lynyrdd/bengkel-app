@@ -30,7 +30,7 @@
 <body class="min-h-[100dvh] bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-50 font-sans antialiased transition-colors duration-200">
     <div class="min-h-[100dvh] flex">
         <!-- Desktop Sidebar -->
-        <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-[100dvh] w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 transition-all duration-200">
+        <aside id="desktop-sidebar" class="print:hidden hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-[100dvh] w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 transition-all duration-200">
             <div class="sidebar-header h-16 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <a href="{{ route('home') }}" class="sidebar-brand-link flex items-center gap-2.5 text-slate-900 dark:text-white font-bold tracking-tight min-w-0">
                     <span class="w-9 h-9 rounded-xl bg-blue-800 text-white flex items-center justify-center shrink-0">
@@ -69,7 +69,7 @@
 
         <!-- Main Column -->
         <div class="flex-1 min-w-0 flex flex-col">
-            <header class="sticky top-0 z-[100] h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-3">
+            <header class="print:hidden sticky top-0 z-[100] h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <button type="button" data-drawer-open aria-expanded="false" aria-controls="mobile-drawer" class="lg:hidden min-w-[44px] min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 text-sm font-medium">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -93,10 +93,10 @@
                     </button>
 
                     @auth
-                        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm">
+                        <a href="{{ route('profile.edit') }}" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:border-blue-500 text-sm transition-colors">
                             <span class="font-medium text-slate-800 dark:text-slate-100">{{ auth()->user()->name }}</span>
                             <span class="font-mono text-xs px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 uppercase">{{ auth()->user()->role }}</span>
-                        </div>
+                        </a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 dark:hover:bg-red-950/40 dark:hover:text-red-300 text-sm font-medium transition-colors">

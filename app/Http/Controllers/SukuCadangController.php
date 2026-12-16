@@ -40,12 +40,11 @@ class SukuCadangController extends Controller
     public function store(Request $request)
     {
         $data = $this->validasi($request);
-        $data['stok'] = (int) $request->validate(['stok' => ['required', 'integer', 'min:0']])['stok'];
 
         DB::transaction(function () use ($data, $request) {
             $part = SukuCadang::create($data);
             $part->modelKompatibel()->sync($request->input('model_ids', []));
-            CatatLog::aksi(0, null, 'MASTER_PART', "Tambah suku cadang {$part->kode_part} - {$part->nama_part}");
+            CatatLog::aksi(0, null, 'MASTER_PART', "Tambah suku cadang {$part->kode_part} - {$part->nama_part} (stok: {$part->stok})");
         });
 
         return redirect()->route('suku-cadang.index')->with('sukses', 'Suku cadang berhasil ditambahkan.');
@@ -58,16 +57,29 @@ class SukuCadangController extends Controller
 
     public function update(Request $request, SukuCadang $sukuCadang)
     {
-        // Stok sengaja tidak ikut diubah di sini.
         $data = $this->validasi($request, $sukuCadang);
+        $stokLama = (int) $sukuCadang->stok;
 
-        DB::transaction(function () use ($data, $request, $sukuCadang) {
+        DB::transaction(function () use ($data, $request, $sukuCadang, $stokLama) {
             $sukuCadang->update($data);
             $sukuCadang->modelKompatibel()->sync($request->input('model_ids', []));
-            CatatLog::aksi(0, null, 'MASTER_PART', "Ubah suku cadang {$sukuCadang->kode_part} - {$sukuCadang->nama_part}");
+            $infoStok = $stokLama !== (int) $sukuCadang->stok ? " (stok: {$stokLama} -> {$sukuCadang->stok})" : '';
+            CatatLog::aksi(0, null, 'MASTER_PART', "Ubah suku cadang {$sukuCadang->kode_part} - {$sukuCadang->nama_part}{$infoStok}");
         });
 
         return redirect()->route('suku-cadang.index')->with('sukses', 'Data suku cadang berhasil diubah.');
+    }
+
+    public function restock(Request $request, SukuCadang $sukuCadang)
+    {
+        $data = $request->validate([
+            'tambah_stok' => ['required', 'integer', 'min:1', 'max:100000'],
+        ]);
+
+        $sukuCadang->increment('stok', (int) $data['tambah_stok']);
+        CatatLog::aksi(0, null, 'RESTOCK_PART', "Tambah stok {$sukuCadang->kode_part} sebanyak {$data['tambah_stok']} (stok baru: {$sukuCadang->stok})");
+
+        return back()->with('sukses', "Stok {$sukuCadang->nama_part} berhasil ditambah sebanyak {$data['tambah_stok']}.");
     }
 
     public function destroy(SukuCadang $sukuCadang)
@@ -128,6 +140,7 @@ class SukuCadangController extends Controller
                               Rule::unique('suku_cadang', 'kode_part')->ignore($part?->id_suku_cadang, 'id_suku_cadang')],
             'nama_part'   => ['required', 'string', 'max:100'],
             'harga_jual'  => ['required', 'numeric', 'min:0'],
+            'stok'        => ['required', 'integer', 'min:0'],
         ]);
     }
 }

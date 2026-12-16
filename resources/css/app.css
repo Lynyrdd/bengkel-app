@@ -87,3 +87,29 @@
     background-color: #3b82f6;
 }
 
+@media print {
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+    }
+
+    .print-sheet {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+    }
+
+    .print-sheet * {
+        color: #0f172a !important;
+        border-color: #e2e8f0 !important;
+    }
+}
+

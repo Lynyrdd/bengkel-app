@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mekanik;
+use App\Models\User;
 use App\Support\CatatLog;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -30,7 +31,10 @@ class MekanikController extends Controller
 
     public function create()
     {
-        return view('mekanik.form', ['mekanik' => new Mekanik(['persentase_komisi' => 10, 'status_aktif' => true])]);
+        return view('mekanik.form', [
+            'mekanik'           => new Mekanik(['persentase_komisi' => 10, 'status_aktif' => true]),
+            'daftarUserMekanik' => User::where('role', 'mekanik')->orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request)
@@ -43,7 +47,10 @@ class MekanikController extends Controller
 
     public function edit(Mekanik $mekanik)
     {
-        return view('mekanik.form', compact('mekanik'));
+        return view('mekanik.form', [
+            'mekanik'           => $mekanik,
+            'daftarUserMekanik' => User::where('role', 'mekanik')->orderBy('name')->get(),
+        ]);
     }
 
     public function update(Request $request, Mekanik $mekanik)
@@ -76,6 +83,12 @@ class MekanikController extends Controller
             ],
             'nama_mekanik'      => ['required', 'string', 'max:100'],
             'persentase_komisi' => ['required', 'numeric', 'between:0,100'],
+            'user_id'           => [
+                'nullable',
+                'integer',
+                'exists:users,id',
+                Rule::unique('mekanik', 'user_id')->ignore($mekanik?->id_mekanik, 'id_mekanik'),
+            ],
         ]);
 
         $data['status_aktif'] = $request->boolean('status_aktif');

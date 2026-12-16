@@ -111,7 +111,7 @@ class AuthController extends Controller
         return match ($user->role) {
             'mekanik'   => redirect()->route('wo.index'),
             'pelanggan' => redirect()->route('portal.pelanggan'),
-            'manajer'   => redirect()->route('laporan.index'),
+            'manajer'   => redirect()->route('dashboard'),
             default     => redirect()->route('dashboard'),
         };
     }

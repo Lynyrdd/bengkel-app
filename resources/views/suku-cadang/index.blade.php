@@ -37,7 +37,15 @@
                             <td class="px-4 py-3 text-right font-mono">{{ number_format($p->stok, 0, ',', '.') }}</td>
                             <td class="px-4 py-3 text-right font-mono">{{ $p->model_kompatibel_count }}</td>
                             <td class="px-4 py-3 text-right">
-                                <div class="inline-flex items-center gap-2">
+                                <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                                    <form method="POST" action="{{ route('suku-cadang.restock', $p) }}" class="inline-flex items-center gap-1">
+                                        @csrf
+                                        <input type="number" name="tambah_stok" min="1" placeholder="+Stok" required aria-label="Tambah stok {{ $p->nama_part }}"
+                                            class="w-20 min-h-[36px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono">
+                                        <button type="submit" class="min-h-[36px] px-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium">
+                                            Restock
+                                        </button>
+                                    </form>
                                     <a href="{{ route('suku-cadang.edit', $p) }}" class="min-h-[36px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center">Ubah</a>
                                     <form method="POST" action="{{ route('suku-cadang.destroy', $p) }}" data-confirm="Hapus suku cadang ini?">
                                         @csrf

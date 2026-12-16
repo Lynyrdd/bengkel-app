@@ -61,11 +61,11 @@ BEGIN
         SET MESSAGE_TEXT = 'GAGAL: Mekanik masih memiliki WO yang sedang dikerjakan!';
     END IF;
 
-    -- Ambil antrean paling awal dan kunci barisnya agar tidak direbut mekanik lain
+    -- Ambil antrean paling awal (lintas hari) dan kunci barisnya agar tidak direbut mekanik lain
     SELECT id_wo INTO v_id_wo
     FROM work_order
     WHERE status_wo = 'ANTRIAN'
-    ORDER BY nomor_antrean ASC, tanggal_masuk ASC
+    ORDER BY DATE(tanggal_masuk) ASC, nomor_antrean ASC, tanggal_masuk ASC
     LIMIT 1
     FOR UPDATE;
 
@@ -131,6 +131,7 @@ BEGIN
     DECLARE v_menit BIGINT;
     DECLARE v_min_k INT;
     DECLARE v_max_k INT;
+    DECLARE v_max_m INT DEFAULT 1;
     DECLARE v_kend INT;
     DECLARE v_model INT;
     DECLARE v_km_lama INT;
@@ -157,6 +158,7 @@ BEGIN
     END IF;
     SET v_menit = TIMESTAMPDIFF(MINUTE, p_mulai, p_akhir);
     SELECT MIN(id_kendaraan), MAX(id_kendaraan) INTO v_min_k, v_max_k FROM kendaraan;
+    SELECT COALESCE(MAX(id_mekanik), 1) INTO v_max_m FROM mekanik WHERE status_aktif = 1;
     IF v_min_k IS NULL THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Tabel kendaraan kosong: jalankan sp_generate_kendaraan_uji dulu';
@@ -185,7 +187,7 @@ BEGIN
         INSERT INTO work_order
                (id_kendaraan, id_mekanik, nomor_antrean, tanggal_masuk,
                 tanggal_selesai, km_masuk, status_wo, total_biaya)
-        VALUES (v_kend, 1 + FLOOR(RAND() * 8), v_no, v_tgl,
+        VALUES (v_kend, 1 + FLOOR(RAND() * v_max_m), v_no, v_tgl,
                 DATE_ADD(v_tgl, INTERVAL 90 + FLOOR(RAND() * 240) MINUTE),
                 v_km, 'SELESAI', v_total);
         SET v_wo = LAST_INSERT_ID();
@@ -222,7 +224,21 @@ END$$
 DROP PROCEDURE IF EXISTS `sp_selesaikan_wo`$$
 CREATE PROCEDURE `sp_selesaikan_wo`(IN p_id_wo INT)
 BEGIN
+    DECLARE v_jml_item INT DEFAULT 0;
+
     START TRANSACTION;
+
+    SELECT (
+        (SELECT COUNT(*) FROM detail_wo_jasa WHERE id_wo = p_id_wo) +
+        (SELECT COUNT(*) FROM detail_wo_suku_cadang WHERE id_wo = p_id_wo)
+    ) INTO v_jml_item;
+
+    IF v_jml_item = 0 THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'GAGAL: WO belum memiliki jasa servis atau suku cadang. Gunakan Batalkan WO jika tidak ada pengerjaan.';
+    END IF;
+
     UPDATE work_order
     SET status_wo = 'SELESAI', tanggal_selesai = NOW()
     WHERE id_wo = p_id_wo AND status_wo = 'DIKERJAKAN';
@@ -238,9 +254,18 @@ END$$
 DROP PROCEDURE IF EXISTS `sp_tambah_jasa_wo`$$
 CREATE PROCEDURE `sp_tambah_jasa_wo`(IN p_id_wo INT, IN p_id_jasa INT)
 BEGIN
+    DECLARE v_status VARCHAR(20);
     DECLARE v_harga DECIMAL(12,2);
     START TRANSACTION;
-    
+
+    SELECT status_wo INTO v_status FROM work_order WHERE id_wo = p_id_wo FOR UPDATE;
+
+    IF v_status IS NULL OR v_status NOT IN ('ANTRIAN', 'DIKERJAKAN') THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'GAGAL: Jasa tidak dapat ditambahkan ke Work Order yang sudah selesai atau dibatalkan.';
+    END IF;
+
     SELECT harga_jasa INTO v_harga FROM jasa_servis WHERE id_jasa = p_id_jasa;
     
     INSERT INTO detail_wo_jasa (id_wo, id_jasa, harga_jasa_saat_itu)

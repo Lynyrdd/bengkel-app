@@ -36,15 +36,12 @@
                     class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
             </div>
 
-            @if(! $part->exists)
-                <div>
-                    <label for="stok" class="block text-sm font-medium mb-1.5">Stok Awal</label>
-                    <input id="stok" name="stok" type="number" min="0" required value="{{ old('stok', 10) }}"
-                        class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono">
-                </div>
-            @else
-                <p class="text-xs text-slate-500 dark:text-slate-400">Stok saat ini: <span class="font-mono font-semibold">{{ $part->stok }}</span> (stok berkurang otomatis saat dipasang pada Work Order).</p>
-            @endif
+            <div>
+                <label for="stok" class="block text-sm font-medium mb-1.5">{{ $part->exists ? 'Stok (Penyesuaian / Koreksi)' : 'Stok Awal' }}</label>
+                <input id="stok" name="stok" type="number" min="0" required value="{{ old('stok', $part->exists ? $part->stok : 10) }}"
+                    class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono">
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Gunakan kolom ini untuk koreksi jika terjadi salah input stok. Setiap perubahan tercatat di log aktivitas.</p>
+            </div>
 
             <div>
                 <div class="text-sm font-medium mb-2">Kompatibilitas Model Kendaraan</div>

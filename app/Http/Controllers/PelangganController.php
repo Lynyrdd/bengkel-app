@@ -6,6 +6,7 @@ use App\Models\Pelanggan;
 use App\Support\CatatLog;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PelangganController extends Controller
 {
@@ -67,7 +68,7 @@ class PelangganController extends Controller
 
     public function update(Request $request, Pelanggan $pelanggan)
     {
-        $pelanggan->update($this->validasi($request));
+        $pelanggan->update($this->validasi($request, $pelanggan));
         CatatLog::aksi(0, null, 'MASTER_PELANGGAN', "Ubah pelanggan ID {$pelanggan->id_pelanggan} ({$pelanggan->nama_pelanggan})");
 
         return redirect()->route('pelanggan.index')->with('sukses', 'Data pelanggan berhasil diubah.');
@@ -87,11 +88,16 @@ class PelangganController extends Controller
         return redirect()->route('pelanggan.index')->with('sukses', 'Pelanggan berhasil dihapus.');
     }
 
-    private function validasi(Request $request): array
+    private function validasi(Request $request, ?Pelanggan $pelanggan = null): array
     {
         return $request->validate([
             'nama_pelanggan' => ['required', 'string', 'max:100'],
-            'no_hp'          => ['required', 'string', 'max:20'],
+            'no_hp'          => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('pelanggan', 'no_hp')->ignore($pelanggan?->id_pelanggan, 'id_pelanggan'),
+            ],
             'alamat'         => ['nullable', 'string'],
         ]);
     }

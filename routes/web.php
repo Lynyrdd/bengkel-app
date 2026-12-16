@@ -9,6 +9,7 @@ use App\Http\Controllers\MekanikController;
 use App\Http\Controllers\MerekModelController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PengingatServisController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SukuCadangController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkOrderController;
@@ -33,10 +34,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.proses');
 });
 
-// Logout
-Route::post('/logout', [AuthController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
+// Logout & Kelola Akun Pribadi (Semua Peran)
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+});
 
 // Dashboard & Operasional Kasir + Manajer
 Route::middleware(['auth', 'peran:kasir,manajer'])->group(function () {
@@ -72,6 +76,10 @@ Route::middleware(['auth', 'peran:kasir,manajer'])->group(function () {
 
     Route::resource('pelanggan', PelangganController::class)->except(['show']);
     Route::resource('kendaraan', KendaraanController::class)->except(['show']);
+    Route::get('/api/cari-kendaraan', [WorkOrderController::class, 'cariKendaraan'])->name('api.cari-kendaraan');
+    Route::get('/api/cari-pelanggan', [PelangganController::class, 'cariPelanggan'])->name('api.cari-pelanggan');
+    Route::get('/wo/baru', [WorkOrderController::class, 'create'])->name('wo.create');
+    Route::post('/wo', [WorkOrderController::class, 'store'])->name('wo.store');
 
     // Pengingat Servis
     Route::get('/pengingat', [PengingatServisController::class, 'index'])->name('pengingat.index');
@@ -88,10 +96,10 @@ Route::middleware(['auth', 'peran:manajer'])->group(function () {
     Route::get('/laporan/top-part', [LaporanController::class, 'topPart'])->name('laporan.top-part');
     Route::get('/laporan/kategori-induk', [LaporanController::class, 'kategoriInduk'])->name('laporan.kategori-induk');
     Route::get('/laporan/selang-servis', [LaporanController::class, 'selangServis'])->name('laporan.selang-servis');
-    Route::get('/laporan/pelanggan', [LaporanController::class, 'pelangganMasked'])->name('laporan.pelanggan');
     Route::get('/log-aktivitas', [LaporanController::class, 'logAktivitas'])->name('log.aktivitas');
 
     Route::resource('suku-cadang', SukuCadangController::class)->except(['show']);
+    Route::post('/suku-cadang/{suku_cadang}/restock', [SukuCadangController::class, 'restock'])->name('suku-cadang.restock');
     Route::resource('mekanik', MekanikController::class)->except(['show']);
     Route::resource('jasa-servis', JasaServisController::class)->except(['show'])->parameters(['jasa-servis' => 'jasaServis']);
 
@@ -116,15 +124,11 @@ Route::middleware(['auth', 'peran:manajer'])->group(function () {
 
 // Area Work Order (Kasir, Manajer, & Mekanik)
 Route::middleware(['auth', 'peran:kasir,manajer,mekanik'])->group(function () {
-    Route::get('/api/cari-kendaraan', [WorkOrderController::class, 'cariKendaraan'])->name('api.cari-kendaraan');
-    Route::get('/api/cari-pelanggan', [PelangganController::class, 'cariPelanggan'])->name('api.cari-pelanggan');
-
     Route::get('/wo', [WorkOrderController::class, 'index'])->name('wo.index');
-    Route::get('/wo/baru', [WorkOrderController::class, 'create'])->name('wo.create');
-    Route::post('/wo', [WorkOrderController::class, 'store'])->name('wo.store');
     Route::post('/wo/ambil', [WorkOrderController::class, 'ambil'])->name('wo.ambil');
 
     Route::get('/wo/{id}', [WorkOrderController::class, 'show'])->name('wo.show');
+    Route::get('/wo/{id}/nota', [WorkOrderController::class, 'nota'])->name('wo.nota');
     Route::post('/wo/{id}/jasa', [WorkOrderController::class, 'tambahJasa'])->name('wo.jasa');
     Route::delete('/wo/{id}/jasa/{detailId}', [WorkOrderController::class, 'hapusJasa'])->name('wo.jasa.hapus');
     Route::post('/wo/{id}/part', [WorkOrderController::class, 'tambahPart'])->name('wo.part');
@@ -217,6 +221,8 @@ Route::middleware(['auth', 'peran:pelanggan'])->group(function () {
             abort(403, 'Anda tidak berhak mengubah data kendaraan ini.');
         }
 
+        $minKm = $kendaraan->workOrder()->exists() ? (int) $kendaraan->km_terakhir : 0;
+
         $data = $request->validate([
             'id_model'    => ['required', 'integer', 'exists:model_kendaraan,id_model'],
             'no_polisi'   => [
@@ -231,7 +237,7 @@ Route::middleware(['auth', 'peran:pelanggan'])->group(function () {
                 'max:50',
                 \Illuminate\Validation\Rule::unique('kendaraan', 'no_rangka')->ignore($kendaraan->id_kendaraan, 'id_kendaraan'),
             ],
-            'km_terakhir' => ['required', 'integer', 'min:0'],
+            'km_terakhir' => ['required', 'integer', "min:{$minKm}"],
         ]);
 
         try {
@@ -267,4 +273,28 @@ Route::middleware(['auth', 'peran:pelanggan'])->group(function () {
 
         return back()->with('sukses', 'Kendaraan berhasil dihapus dari garasi Anda.');
     })->name('portal.kendaraan.destroy');
+
+    Route::get('/portal-pelanggan/wo/{id}', function (\Illuminate\Http\Request $request, int $id) {
+        $profil = \App\Models\Pelanggan::where('user_id', $request->user()->id)->firstOrFail();
+        $wo = \App\Models\WorkOrder::with(['kendaraan.modelKendaraan.merek', 'kendaraan.pelanggan', 'mekanik'])
+            ->findOrFail($id);
+
+        if ((int) $wo->kendaraan?->id_pelanggan !== (int) $profil->id_pelanggan) {
+            abort(403, 'Anda tidak berhak melihat nota Work Order ini.');
+        }
+
+        $detailJasa = DB::table('detail_wo_jasa')
+            ->join('jasa_servis', 'detail_wo_jasa.id_jasa', '=', 'jasa_servis.id_jasa')
+            ->where('detail_wo_jasa.id_wo', $id)
+            ->select('detail_wo_jasa.*', 'jasa_servis.kode_jasa', 'jasa_servis.nama_jasa')
+            ->get();
+
+        $detailPart = DB::table('detail_wo_suku_cadang')
+            ->join('suku_cadang', 'detail_wo_suku_cadang.id_suku_cadang', '=', 'suku_cadang.id_suku_cadang')
+            ->where('detail_wo_suku_cadang.id_wo', $id)
+            ->select('detail_wo_suku_cadang.*', 'suku_cadang.kode_part', 'suku_cadang.nama_part')
+            ->get();
+
+        return view('wo.nota', compact('wo', 'detailJasa', 'detailPart'));
+    })->name('portal.wo.nota');
 });

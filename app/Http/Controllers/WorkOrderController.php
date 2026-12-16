@@ -106,6 +106,10 @@ class WorkOrderController extends Controller
             'id_kendaraan.exists' => 'ID kendaraan tidak ditemukan. Cek di menu Kendaraan.',
         ]);
 
+        if (WorkOrder::where('id_kendaraan', $data['id_kendaraan'])->whereIn('status_wo', ['ANTRIAN', 'DIKERJAKAN'])->exists()) {
+            return back()->withInput()->with('galat', 'Kendaraan ini masih memiliki Work Order aktif (ANTRIAN atau DIKERJAKAN).');
+        }
+
         $data['nomor_antrean'] = (int) WorkOrder::whereDate('tanggal_masuk', today())->max('nomor_antrean') + 1;
 
         try {
@@ -172,6 +176,10 @@ class WorkOrderController extends Controller
 
     public function tambahJasa(Request $request, $id)
     {
+        if ($resp = $this->cekAksesUbahWo($request, (int) $id)) {
+            return $resp;
+        }
+
         $data = $request->validate([
             'id_jasa' => ['required', 'integer', 'exists:jasa_servis,id_jasa'],
         ]);
@@ -189,6 +197,10 @@ class WorkOrderController extends Controller
 
     public function tambahPart(Request $request, $id)
     {
+        if ($resp = $this->cekAksesUbahWo($request, (int) $id)) {
+            return $resp;
+        }
+
         $data = $request->validate([
             'id_suku_cadang' => ['required', 'integer', 'exists:suku_cadang,id_suku_cadang'],
             'qty'            => ['required', 'integer', 'min:1'],
@@ -210,8 +222,12 @@ class WorkOrderController extends Controller
         return back()->with('sukses', 'Suku cadang berhasil dipasang dan stok otomatis terpotong.');
     }
 
-    public function hapusJasa($id, $detailId)
+    public function hapusJasa(Request $request, $id, $detailId)
     {
+        if ($resp = $this->cekAksesUbahWo($request, (int) $id)) {
+            return $resp;
+        }
+
         try {
             DB::statement('CALL sp_hapus_jasa_wo(?, ?)', [(int) $id, (int) $detailId]);
         } catch (QueryException $e) {
@@ -223,8 +239,12 @@ class WorkOrderController extends Controller
         return back()->with('sukses', 'Jasa servis berhasil dihapus dari Work Order.');
     }
 
-    public function hapusPart($id, $detailId)
+    public function hapusPart(Request $request, $id, $detailId)
     {
+        if ($resp = $this->cekAksesUbahWo($request, (int) $id)) {
+            return $resp;
+        }
+
         try {
             DB::statement('CALL sp_hapus_part_wo(?, ?)', [(int) $id, (int) $detailId]);
         } catch (QueryException $e) {
@@ -236,8 +256,12 @@ class WorkOrderController extends Controller
         return back()->with('sukses', 'Suku cadang dihapus dan stok dikembalikan.');
     }
 
-    public function selesaikan($id)
+    public function selesaikan(Request $request, $id)
     {
+        if ($resp = $this->cekAksesUbahWo($request, (int) $id)) {
+            return $resp;
+        }
+
         try {
             DB::statement('CALL sp_selesaikan_wo(?)', [$id]);
         } catch (QueryException $e) {
@@ -249,8 +273,12 @@ class WorkOrderController extends Controller
         return back()->with('sukses', 'Work Order selesai! Log tercatat, KM kendaraan diperbarui, dan pengingat servis dibuat.');
     }
 
-    public function batalkan($id)
+    public function batalkan(Request $request, $id)
     {
+        if ($resp = $this->cekAksesUbahWo($request, (int) $id)) {
+            return $resp;
+        }
+
         try {
             DB::statement('CALL sp_batalkan_wo(?)', [(int) $id]);
         } catch (QueryException $e) {
@@ -260,5 +288,44 @@ class WorkOrderController extends Controller
         CatatLog::aksi((int) $id, null, 'BATAL', "Batalkan WO #{$id}");
 
         return back()->with('sukses', 'Work Order berhasil dibatalkan dan stok suku cadang telah dikembalikan.');
+    }
+
+    public function nota($id)
+    {
+        $wo = WorkOrder::with(['kendaraan.modelKendaraan.merek', 'kendaraan.pelanggan', 'mekanik'])
+            ->findOrFail($id);
+
+        $detailJasa = DB::table('detail_wo_jasa')
+            ->join('jasa_servis', 'detail_wo_jasa.id_jasa', '=', 'jasa_servis.id_jasa')
+            ->where('detail_wo_jasa.id_wo', $id)
+            ->select('detail_wo_jasa.*', 'jasa_servis.kode_jasa', 'jasa_servis.nama_jasa')
+            ->get();
+
+        $detailPart = DB::table('detail_wo_suku_cadang')
+            ->join('suku_cadang', 'detail_wo_suku_cadang.id_suku_cadang', '=', 'suku_cadang.id_suku_cadang')
+            ->where('detail_wo_suku_cadang.id_wo', $id)
+            ->select('detail_wo_suku_cadang.*', 'suku_cadang.kode_part', 'suku_cadang.nama_part')
+            ->get();
+
+        return view('wo.nota', compact('wo', 'detailJasa', 'detailPart'));
+    }
+
+    private function cekAksesUbahWo(Request $request, int $id)
+    {
+        $wo = WorkOrder::findOrFail($id);
+
+        if (! in_array($wo->status_wo, ['ANTRIAN', 'DIKERJAKAN'], true)) {
+            return back()->with('galat', 'Work Order yang sudah selesai atau dibatalkan tidak dapat diubah lagi.');
+        }
+
+        $user = $request->user();
+        if ($user->isMekanik()) {
+            $idMekanik = $user->mekanik?->id_mekanik;
+            if (! $idMekanik || $wo->status_wo !== 'DIKERJAKAN' || (int) $wo->id_mekanik !== (int) $idMekanik) {
+                abort(403, 'Mekanik hanya dapat memproses Work Order berstatus DIKERJAKAN yang ditugaskan kepada dirinya.');
+            }
+        }
+
+        return null;
     }
 }

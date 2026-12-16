@@ -92,7 +92,7 @@ class KendaraanController extends Controller
     {
         $id = $kendaraan?->id_kendaraan;
 
-        return $request->validate([
+        $data = $request->validate([
             'id_pelanggan' => ['required', 'integer', 'exists:pelanggan,id_pelanggan'],
             'id_model'     => ['required', 'integer', 'exists:model_kendaraan,id_model'],
             'no_polisi'    => ['required', 'string', 'max:15',
@@ -102,5 +102,10 @@ class KendaraanController extends Controller
         ], [
             'id_pelanggan.exists' => 'ID pelanggan tidak ditemukan. Cek di menu Pelanggan.',
         ]);
+
+        $data['no_polisi'] = strtoupper(trim($data['no_polisi']));
+        $data['no_rangka'] = strtoupper(trim($data['no_rangka']));
+
+        return $data;
     }
 }

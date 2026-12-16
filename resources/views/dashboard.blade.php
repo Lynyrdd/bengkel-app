@@ -160,6 +160,13 @@
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
             }
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') tutupModalEditMotor();
+            });
+            document.getElementById('edit-motor-modal')?.addEventListener('click', (e) => {
+                if (e.target.id === 'edit-motor-modal') tutupModalEditMotor();
+            });
         </script>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -216,6 +223,7 @@
                                 <th class="px-4 py-3 font-medium">Mekanik</th>
                                 <th class="px-4 py-3 font-medium">Status</th>
                                 <th class="px-4 py-3 font-medium text-right">Biaya</th>
+                                <th class="px-4 py-3 font-medium text-right">Nota</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
@@ -230,10 +238,15 @@
                                         </span>
                                     </td>
                                     <td class="px-4 py-3 text-right font-mono font-semibold">Rp {{ number_format($rw->total_biaya, 0, ',', '.') }}</td>
+                                    <td class="px-4 py-3 text-right">
+                                        <a href="{{ route('portal.wo.nota', $rw->id_wo) }}" class="min-h-[34px] px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center hover:bg-slate-100 dark:hover:bg-slate-700">
+                                            Rincian
+                                        </a>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-4 py-6 text-center text-slate-500 dark:text-slate-400">Belum ada riwayat transaksi servis.</td>
+                                    <td colspan="6" class="px-4 py-6 text-center text-slate-500 dark:text-slate-400">Belum ada riwayat transaksi servis.</td>
                                 </tr>
                             @endforelse
                         </tbody>

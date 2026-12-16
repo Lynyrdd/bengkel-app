@@ -30,6 +30,7 @@ class BengkelSystemTest extends TestCase
 
         // Pelanggan hanya boleh ke portal-pelanggan, ditolak 403 di dashboard & users
         $this->actingAs($pelanggan)->get('/portal-pelanggan')->assertOk()->assertSee('Tambah Kendaraan Saya');
+        $this->actingAs($pelanggan)->get('/profil')->assertOk()->assertSee('Kelola Akun Pribadi');
         $this->actingAs($pelanggan)->get('/dashboard')->assertStatus(403)->assertSee('Akses Ditolak');
         $this->actingAs($pelanggan)->get('/users')->assertStatus(403);
 
@@ -75,6 +76,9 @@ class BengkelSystemTest extends TestCase
         }
 
         $this->actingAs($mekanik)->get('/wo')->assertOk();
+        $this->actingAs($mekanik)->get('/wo/baru')->assertStatus(403);
+        $this->actingAs($mekanik)->post('/wo', [])->assertStatus(403);
+        $this->actingAs($mekanik)->get('/api/cari-pelanggan')->assertStatus(403);
         $this->actingAs($mekanik)->get('/users')->assertStatus(403);
         $this->actingAs($mekanik)->get('/laporan/komisi')->assertStatus(403);
 
@@ -118,7 +122,6 @@ class BengkelSystemTest extends TestCase
         $this->actingAs($manajer)->get('/laporan/top-part')->assertOk();
         $this->actingAs($manajer)->get('/laporan/kategori-induk')->assertOk();
         $this->actingAs($manajer)->get('/laporan/selang-servis')->assertOk();
-        $this->actingAs($manajer)->get('/laporan/pelanggan')->assertOk()->assertSee('****');
         $this->actingAs($manajer)->get('/log-aktivitas')->assertOk();
     }
 
@@ -127,7 +130,13 @@ class BengkelSystemTest extends TestCase
         $kasir = $this->userByRole('kasir');
         $mekanikUser = $this->userByRole('mekanik');
 
-        $kendaraan = DB::table('kendaraan')->first();
+        $kendaraan = DB::table('kendaraan')
+            ->whereNotIn('id_kendaraan', function ($q) {
+                $q->select('id_kendaraan')
+                    ->from('work_order')
+                    ->whereIn('status_wo', ['ANTRIAN', 'DIKERJAKAN']);
+            })
+            ->first();
         $jasa = DB::table('jasa_servis')->whereNotNull('interval_km')->first()
             ?? DB::table('jasa_servis')->first();
 
@@ -191,6 +200,12 @@ class BengkelSystemTest extends TestCase
                 'status_wo' => 'ANTRIAN',
             ]);
 
+            // Negative Test: Motor yang sudah punya WO aktif tidak boleh didaftarkan lagi
+            $this->actingAs($kasir)->post('/wo', [
+                'id_kendaraan' => $kendaraan->id_kendaraan,
+                'km_masuk'     => $kmBaru + 10,
+            ])->assertSessionHas('galat');
+
             // AB-1: Mekanik ambil WO berikutnya via sp_ambil_wo_berikutnya
             $this->actingAs($mekanikUser)->post('/wo/ambil', [
                 'id_mekanik' => $idMekanikTest,
@@ -211,6 +226,10 @@ class BengkelSystemTest extends TestCase
             DB::table('work_order')
                 ->where('id_wo', $woId)
                 ->update(['id_mekanik' => $idMekanikTest, 'status_wo' => 'DIKERJAKAN']);
+
+            // Negative Test: WO kosong (0 jasa & 0 part) tidak boleh diselesaikan
+            $this->actingAs($mekanikUser)->post("/wo/{$woId}/selesai")
+                ->assertSessionHas('galat');
 
             // AB-2 Negative Test: Part tidak kompatibel ditolak trigger
             if ($partTidakCocok) {
@@ -287,9 +306,14 @@ class BengkelSystemTest extends TestCase
                 'km_terakhir'  => $kmBaru,
             ]);
 
-            // Negative Test: WO yang sudah SELESAI tidak boleh dibatalkan
+            // Negative Test: WO yang sudah SELESAI tidak boleh dibatalkan atau disisipi item
             $this->actingAs($kasir)->post("/wo/{$woId}/batal")
                 ->assertSessionHas('galat');
+            $this->actingAs($kasir)->post("/wo/{$woId}/jasa", ['id_jasa' => $jasa->id_jasa])
+                ->assertSessionHas('galat');
+            $this->actingAs($kasir)->get("/wo/{$woId}/nota")
+                ->assertOk()
+                ->assertSee('Nota Rincian Servis');
 
             // Uji Pembatalan WO pada WO baru: stok part harus kembali dan status menjadi BATAL
             $this->actingAs($kasir)->post('/wo', [

@@ -27,6 +27,18 @@
                     class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
             </div>
 
+            <div>
+                <label for="user_id" class="block text-sm font-medium mb-1.5">Tautkan Akun Login Mekanik (Opsional)</label>
+                <select id="user_id" name="user_id" class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+                    <option value="">Belum ditautkan</option>
+                    @foreach($daftarUserMekanik as $u)
+                        <option value="{{ $u->id }}" {{ (string) old('user_id', $mekanik->user_id) === (string) $u->id ? 'selected' : '' }}>
+                            {{ $u->name }} ({{ $u->email }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="status_aktif" value="1" {{ old('status_aktif', $mekanik->status_aktif) ? 'checked' : '' }} class="w-4 h-4 rounded border-slate-300 text-blue-700">
                 <span>Mekanik aktif menerima Work Order</span>

@@ -49,6 +49,10 @@ class UserController extends Controller
             'role' => ['required', Rule::in(['manajer', 'kasir', 'mekanik', 'pelanggan'])],
         ]);
 
+        if ($user->id === auth()->id() && $data['role'] !== 'manajer') {
+            return back()->with('galat', 'Anda tidak dapat menurunkan peran akun Anda sendiri.');
+        }
+
         if ($request->filled('password')) {
             $request->validate(['password' => ['string', 'min:6']]);
             $data['password'] = $request->input('password');
