@@ -182,19 +182,26 @@ CALL `sp_generate_wo_uji`(500, '2025-01-01 08:00:00', '2026-12-16 17:00:00');
 UPDATE `suku_cadang` SET `stok` = 50;
 
 -- Simulasikan WO aktif secara konsisten dari id_wo terakhir: 1 mekanik maksimal 1 WO DIKERJAKAN (AB-1)
+-- Nomor antrean diurutkan berurutan #1..#14 pada tanggal hari ini agar siap pakai
 -- Mekanik 1 dibiarkan bebas agar siap menguji sp_ambil_wo_berikutnya
 -- 5 WO antrean terdepan ditautkan ke kendaraan milik pelanggan 1..5 agar terlihat di portal pelanggan
 SET @max_wo := (SELECT COALESCE(MAX(id_wo), 0) FROM `work_order`);
-UPDATE `work_order` SET `status_wo` = 'ANTRIAN', `id_mekanik` = NULL, `tanggal_selesai` = NULL WHERE `id_wo` BETWEEN (@max_wo - 9) AND @max_wo;
+UPDATE `work_order`
+SET `tanggal_masuk` = DATE_ADD(CURDATE(), INTERVAL (8 + (`id_wo` - (@max_wo - 13))) MINUTE),
+    `nomor_antrean` = (`id_wo` - (@max_wo - 14)),
+    `tanggal_selesai` = NULL
+WHERE `id_wo` BETWEEN (@max_wo - 13) AND @max_wo;
+
+UPDATE `work_order` SET `status_wo` = 'ANTRIAN', `id_mekanik` = NULL WHERE `id_wo` BETWEEN (@max_wo - 9) AND @max_wo;
 UPDATE `work_order` wo JOIN `kendaraan` k ON k.id_pelanggan = 1 SET wo.id_kendaraan = k.id_kendaraan, wo.km_masuk = k.km_terakhir + 500 WHERE wo.id_wo = (@max_wo - 9);
 UPDATE `work_order` wo JOIN `kendaraan` k ON k.id_pelanggan = 2 SET wo.id_kendaraan = k.id_kendaraan, wo.km_masuk = k.km_terakhir + 500 WHERE wo.id_wo = (@max_wo - 8);
 UPDATE `work_order` wo JOIN `kendaraan` k ON k.id_pelanggan = 3 SET wo.id_kendaraan = k.id_kendaraan, wo.km_masuk = k.km_terakhir + 500 WHERE wo.id_wo = (@max_wo - 7);
 UPDATE `work_order` wo JOIN `kendaraan` k ON k.id_pelanggan = 4 SET wo.id_kendaraan = k.id_kendaraan, wo.km_masuk = k.km_terakhir + 500 WHERE wo.id_wo = (@max_wo - 6);
 UPDATE `work_order` wo JOIN `kendaraan` k ON k.id_pelanggan = 5 SET wo.id_kendaraan = k.id_kendaraan, wo.km_masuk = k.km_terakhir + 500 WHERE wo.id_wo = (@max_wo - 5);
-UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 2, `tanggal_selesai` = NULL WHERE `id_wo` = (@max_wo - 10);
-UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 3, `tanggal_selesai` = NULL WHERE `id_wo` = (@max_wo - 11);
-UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 4, `tanggal_selesai` = NULL WHERE `id_wo` = (@max_wo - 12);
-UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 5, `tanggal_selesai` = NULL WHERE `id_wo` = (@max_wo - 13);
+UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 2 WHERE `id_wo` = (@max_wo - 10);
+UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 3 WHERE `id_wo` = (@max_wo - 11);
+UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 4 WHERE `id_wo` = (@max_wo - 12);
+UPDATE `work_order` SET `status_wo` = 'DIKERJAKAN', `id_mekanik` = 5 WHERE `id_wo` = (@max_wo - 13);
 
 -- Bangkitkan data pengingat_servis awal yang valid dari WO selesai yang memiliki jasa ber-interval (AB-6)
 INSERT INTO `pengingat_servis` (`id_wo`, `id_kendaraan`, `id_jasa`, `target_km`, `target_tanggal`, `status_pengingat`)
